@@ -46,9 +46,6 @@ The initial universe contains AAPL, MSFT, NVDA, AMZN, and META. Symbols are
 configuration-driven and can be overridden for targeted backfills without
 changing Python source code.
 
-See [sample pipeline output](docs/examples/daily-bars-output.md) for a manifest
-excerpt and Parquet record from a local run.
-
 ## Why this project exists
 
 Analysts need a trustworthy historical baseline before they can decide whether
@@ -117,10 +114,6 @@ phase and are not part of the current implementation.
 
 ## Run the project
 
-See the [development runbook](DEVELOPMENT.md) for prerequisites, cloud
-provisioning, local startup, automated checks, Kestra execution, verification,
-and recovery instructions.
-
 The local automated checks are:
 
 ```bash
@@ -140,26 +133,12 @@ equity-data-platform/
 ├── analytics/dbt/          # Staging, canonical, and mart models
 ├── orchestration/kestra/   # Kestra flows and local Compose services
 ├── infrastructure/terraform/ # GCP infrastructure as code
-├── docs/                   # Design references and sample outputs
 └── .github/workflows/      # Component-scoped continuous integration
 ```
 
 The components remain in one repository because one source addition commonly
 changes ingestion, orchestration, warehouse models, and tests together. CI path
 filters run only the checks relevant to the changed component.
-
-## Documentation
-
-- [Development runbook](DEVELOPMENT.md) explains how to reproduce and operate
-  the development environment.
-- [Reliability and recovery](PIPELINE_RELIABILITY.md) documents validation,
-  retry boundaries, failure behavior, and remaining production controls.
-- [Streaming ingestion design](STREAMING_INGESTION.md) is the accepted proposal
-  for the future live-data path.
-- [Multi-source platform plan](docs/multi-source-platform-plan.md) defines the
-  planned providers, canonical models, analytical marts, and delivery order.
-- [Alpaca stock-data inventory](docs/reference/alpaca-data-inventory.md) records
-  the stock-related SDK interfaces evaluated for later datasets.
 
 ## Roadmap
 

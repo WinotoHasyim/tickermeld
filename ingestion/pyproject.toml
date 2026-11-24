@@ -2,7 +2,6 @@
 name = "equity-data-platform"
 version = "0.1.0"
 description = "An Alpaca-to-BigQuery equity market data pipeline"
-readme = "README.md"
 authors = [
     { name = "WinotoHasyim", email = "hasyimwinoto@gmail.com" }
 ]
