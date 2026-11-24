@@ -4,10 +4,16 @@ version = "0.1.0"
 requires-python = ">=3.13"
 dependencies = [
     "dlt[gs,parquet]>=1.32,<2",
+    "python-dotenv>=1.2,<2",
 ]
 
 [dependency-groups]
 dev = [
+    "dlt[hub]>=1.32,<2",
+    "duckdb>=1.4,<2",
+    "ibis-framework>=12,<13",
+    "marimo>=0.19,<1",
+    "pandas>=2.3,<3",
     "pytest>=9,<10",
     "ruff>=0.16,<0.17",
 ]

@@ -1,4 +1,8 @@
 .env
+.data/
+.dlt/data/
+.dlt/secrets.toml
+.dlt/state/
 .venv/
 __pycache__/
 *.pyc
