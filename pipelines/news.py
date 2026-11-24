@@ -1,3 +1,5 @@
+"""Load Alpaca news for the fixed equity universe."""
+
 import argparse
 import os
 from datetime import date, timedelta
@@ -6,7 +8,8 @@ import dlt
 from dlt.sources.rest_api import rest_api_source
 from dotenv import load_dotenv
 
-SYMBOLS = "AAPL,MSFT,NVDA,AMZN,META"
+from pipelines.settings import SYMBOLS
+
 ALPACA_DATA_URL = "https://data.alpaca.markets/v1beta1/"
 
 
@@ -42,7 +45,7 @@ def news_source(start_date: date, end_date: date, base_url: str):
                         "params": {
                             "start": start,
                             "end": end,
-                            "symbols": SYMBOLS,
+                            "symbols": ",".join(SYMBOLS),
                             "limit": 50,
                             "include_content": True,
                             "exclude_contentless": False,
