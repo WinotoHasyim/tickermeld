@@ -45,6 +45,10 @@ def trades_source(start_at: datetime, end_at: datetime, base_url: str):
                 {
                     "name": "trades",
                     "write_disposition": "append",
+                    "columns": {
+                        "t": {"data_type": "text", "nullable": False},
+                        "p": {"data_type": "double", "nullable": False},
+                    },
                     "processing_steps": [{"yield_map": flatten_trades}],
                     "endpoint": {
                         "path": "v2/stocks/trades",

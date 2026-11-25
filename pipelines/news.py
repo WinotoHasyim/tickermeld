@@ -38,6 +38,10 @@ def news_source(start_date: date, end_date: date, base_url: str):
                 {
                     "name": "news",
                     "write_disposition": "append",
+                    "columns": {
+                        "created_at": {"data_type": "text", "nullable": False},
+                        "updated_at": {"data_type": "text", "nullable": False},
+                    },
                     "endpoint": {
                         "path": "news",
                         "data_selector": "news",

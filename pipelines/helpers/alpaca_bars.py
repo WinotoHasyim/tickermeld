@@ -49,6 +49,14 @@ def bars_source(
                 {
                     "name": resource_name,
                     "write_disposition": "append",
+                    "columns": {
+                        "t": {"data_type": "text", "nullable": False},
+                        "o": {"data_type": "double", "nullable": False},
+                        "h": {"data_type": "double", "nullable": False},
+                        "l": {"data_type": "double", "nullable": False},
+                        "c": {"data_type": "double", "nullable": False},
+                        "vw": {"data_type": "double", "nullable": False},
+                    },
                     "processing_steps": [{"yield_map": flatten_bars}],
                     "endpoint": {
                         "path": "v2/stocks/bars",
