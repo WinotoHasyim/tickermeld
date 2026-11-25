@@ -6,12 +6,10 @@ from datetime import UTC, date, datetime, time
 import dlt
 from dotenv import load_dotenv
 
-from pipelines.alpaca_bars import ALPACA_DATA_URL, bars_source
+from pipelines.helpers.alpaca_bars import ALPACA_DATA_URL, bars_source
 
 
 def daily_bars_source(start_date: date, end_date: date, base_url: str):
-    if start_date >= end_date:
-        raise ValueError("start date must be before end date")
     return bars_source(
         resource_name="daily_bars",
         timeframe="1Day",

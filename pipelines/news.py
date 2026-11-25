@@ -2,24 +2,23 @@
 
 import argparse
 import os
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, time
 
 import dlt
 from dlt.sources.rest_api import rest_api_source
 from dotenv import load_dotenv
 
+from pipelines.helpers.time import format_alpaca_interval
 from pipelines.settings import SYMBOLS
 
 ALPACA_DATA_URL = "https://data.alpaca.markets/v1beta1/"
 
 
 def news_source(start_date: date, end_date: date, base_url: str):
-    if start_date >= end_date:
-        raise ValueError("start date must be before end date")
-
-    start = f"{start_date.isoformat()}T00:00:00Z"
-    last_date = end_date - timedelta(days=1)
-    end = f"{last_date.isoformat()}T23:59:59.999999999Z"
+    start, end = format_alpaca_interval(
+        datetime.combine(start_date, time.min, tzinfo=UTC),
+        datetime.combine(end_date, time.min, tzinfo=UTC),
+    )
 
     return rest_api_source(
         {

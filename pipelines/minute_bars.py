@@ -1,19 +1,13 @@
 """Load Alpaca minute bars for the fixed equity universe."""
 
 import argparse
-from datetime import UTC, datetime
+from datetime import datetime
 
 import dlt
 from dotenv import load_dotenv
 
-from pipelines.alpaca_bars import ALPACA_DATA_URL, bars_source
-
-
-def parse_timestamp(value: str) -> datetime:
-    timestamp = datetime.fromisoformat(value)
-    if timestamp.tzinfo is None:
-        raise argparse.ArgumentTypeError("timestamp must include a timezone")
-    return timestamp.astimezone(UTC)
+from pipelines.helpers.alpaca_bars import ALPACA_DATA_URL, bars_source
+from pipelines.helpers.time import parse_timestamp
 
 
 def minute_bars_source(start_at: datetime, end_at: datetime, base_url: str):

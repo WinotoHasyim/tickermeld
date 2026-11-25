@@ -1,10 +1,11 @@
 """Shared Alpaca historical-bars source."""
 
 import os
-from datetime import datetime, timedelta
+from datetime import datetime
 
 from dlt.sources.rest_api import rest_api_source
 
+from pipelines.helpers.time import format_alpaca_interval
 from pipelines.settings import SYMBOLS
 
 ALPACA_DATA_URL = "https://data.alpaca.markets/"
@@ -28,13 +29,7 @@ def bars_source(
     end_at: datetime,
     base_url: str = ALPACA_DATA_URL,
 ):
-    if start_at.tzinfo is None or end_at.tzinfo is None:
-        raise ValueError("start and end timestamps must include a timezone")
-    if start_at >= end_at:
-        raise ValueError("start timestamp must be before end timestamp")
-
-    start = start_at.isoformat()
-    end = (end_at - timedelta(microseconds=1)).isoformat()
+    start, end = format_alpaca_interval(start_at, end_at)
 
     return rest_api_source(
         {
