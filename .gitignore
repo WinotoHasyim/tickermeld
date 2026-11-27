@@ -9,4 +9,10 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 tests/
-scratch.txt
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
+crash.log
+crash.*.log
