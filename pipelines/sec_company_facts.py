@@ -18,14 +18,13 @@ def company_fact_rows(payload: dict, start_date: date, end_date: date):
                     filed_date = date.fromisoformat(observation["filed"])
                     if start_date <= filed_date < end_date:
                         yield {
-                            "cik": str(payload["cik"]),
+                            "cik": payload["cik"],
                             "entityName": payload["entityName"],
                             "taxonomy": taxonomy,
                             "concept": concept,
                             **concept_fields,
                             "unit": unit,
                             **observation,
-                            "val": str(observation["val"]),
                         }
 
 
@@ -33,6 +32,7 @@ def company_fact_rows(payload: dict, start_date: date, end_date: date):
     name="sec_company_facts",
     write_disposition="append",
     columns={
+        "cik": {"data_type": "text", "nullable": False},
         "val": {"data_type": "text", "nullable": False},
         "filed": {"data_type": "text", "nullable": False},
         "start": {"data_type": "text", "nullable": True},
