@@ -1,6 +1,13 @@
 name: tickermeld
 
 services:
+  pipeline-image:
+    profiles:
+      - build
+    build:
+      context: .
+    image: tickermeld:dev
+
   kestra-postgres:
     image: postgres:18-alpine
     environment:
