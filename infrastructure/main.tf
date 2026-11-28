@@ -10,26 +10,25 @@ locals {
 
   datasets = {
     raw = {
-      dataset_id    = "equity_raw"
-      friendly_name = "Equity Raw"
+      dataset_id    = "raw"
+      friendly_name = "TickerMeld Raw"
       description   = "Source-conformed tables backed by the development data lake."
     }
     staging = {
-      dataset_id    = "equity_staging"
-      friendly_name = "Equity Staging"
+      dataset_id    = "staging"
+      friendly_name = "TickerMeld Staging"
       description   = "Cleaned, renamed, and typed dbt models used to build analytical models."
     }
     analytics = {
-      dataset_id    = "equity_analytics"
-      friendly_name = "Equity Analytics"
+      dataset_id    = "analytics"
+      friendly_name = "TickerMeld Analytics"
       description   = "Business-facing dimensions, facts, and analytical marts."
     }
   }
 
   labels = {
-    application = "equity-data-platform"
+    application = "tickermeld"
     environment = "dev"
-    managed_by  = "terraform"
   }
 }
 

@@ -8,4 +8,4 @@ layout = "{table_name}/ingestion_date={YYYY}-{MM}-{DD}/{load_id}.{file_id}.{ext}
 add_dlt_load_id = true
 
 [workspace.settings]
-name = "equity-data-platform"
+name = "tickermeld"
