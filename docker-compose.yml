@@ -1,0 +1,62 @@
+name: tickermeld
+
+services:
+  kestra-postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: ${KESTRA_POSTGRES_DB:?}
+      POSTGRES_USER: ${KESTRA_POSTGRES_USER:?}
+      POSTGRES_PASSWORD: ${KESTRA_POSTGRES_PASSWORD:?}
+    volumes:
+      - kestra-postgres-data:/var/lib/postgresql
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    restart: "no"
+
+  kestra:
+    image: kestra/kestra:v2.0.10-slim
+    pull_policy: always
+    user: root
+    command:
+      - server
+      - standalone
+      - --worker-thread=128
+      - --config
+      - /etc/config/application.yml
+    environment:
+      KESTRA_PLUGINS_AUTO_INSTALL_ENABLED: "true"
+      KESTRA_POSTGRES_DB: ${KESTRA_POSTGRES_DB:?}
+      KESTRA_POSTGRES_USER: ${KESTRA_POSTGRES_USER:?}
+      KESTRA_POSTGRES_PASSWORD: ${KESTRA_POSTGRES_PASSWORD:?}
+      KESTRA_ADMIN_EMAIL: ${KESTRA_ADMIN_EMAIL:?}
+      KESTRA_ADMIN_PASSWORD: ${KESTRA_ADMIN_PASSWORD:?}
+    volumes:
+      - kestra-data:/app/storage
+      - ./orchestration/application.yml:/etc/config/application.yml:ro
+      - ./orchestration/flows:/app/flows
+      - /var/run/docker.sock:/var/run/docker.sock
+      - /tmp/tickermeld-kestra-wd:/tmp/tickermeld-kestra-wd
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      kestra-postgres:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - curl -fsS http://localhost:8081/health >/dev/null
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    restart: "no"
+
+volumes:
+  kestra-data:
+  kestra-postgres-data:
