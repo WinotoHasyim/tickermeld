@@ -1,13 +1,6 @@
 name: tickermeld
 
 services:
-  pipeline-image:
-    profiles:
-      - build
-    build:
-      context: .
-    image: tickermeld:dev
-
   kestra-postgres:
     image: postgres:18-alpine
     environment:
@@ -27,8 +20,9 @@ services:
     restart: "no"
 
   kestra:
-    image: kestra/kestra:v2.0.10-slim
-    pull_policy: always
+    build:
+      context: ./orchestration
+    image: tickermeld-kestra:dev
     user: root
     command:
       - server
@@ -37,12 +31,15 @@ services:
       - --config
       - /etc/config/application.yml
     environment:
-      KESTRA_PLUGINS_AUTO_INSTALL_ENABLED: "true"
       KESTRA_POSTGRES_DB: ${KESTRA_POSTGRES_DB:?}
       KESTRA_POSTGRES_USER: ${KESTRA_POSTGRES_USER:?}
       KESTRA_POSTGRES_PASSWORD: ${KESTRA_POSTGRES_PASSWORD:?}
       KESTRA_ADMIN_EMAIL: ${KESTRA_ADMIN_EMAIL:?}
       KESTRA_ADMIN_PASSWORD: ${KESTRA_ADMIN_PASSWORD:?}
+      ENV_GCS_RAW_BUCKET_URL: ${GCS_RAW_BUCKET_URL:?}
+      ENV_GCP_ADC_HOST_PATH: ${GCP_ADC_HOST_PATH:?}
+    env_file:
+      - .env_encoded
     volumes:
       - kestra-data:/app/storage
       - ./orchestration/application.yml:/etc/config/application.yml:ro

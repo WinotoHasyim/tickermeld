@@ -1,0 +1,31 @@
+id: daily_bars
+namespace: tickermeld.ingestion
+
+description: Ingest Alpaca daily bars for a half-open date interval.
+
+inputs:
+  - id: start_date
+    type: DATE
+  - id: end_date
+    type: DATE
+
+tasks:
+  - id: ingest_daily_bars
+    type: io.kestra.plugin.scripts.shell.Commands
+    containerImage: tickermeld:dev
+    timeout: PT30M
+    taskRunner:
+      type: io.kestra.plugin.scripts.runner.docker.Docker
+      pullPolicy: NEVER
+      user: root
+      volumes:
+        - "{{ envs.gcp_adc_host_path }}:/run/secrets/gcp.json:ro"
+    env:
+      APCA_API_KEY_ID: "{{ secret('APCA_API_KEY_ID') }}"
+      APCA_API_SECRET_KEY: "{{ secret('APCA_API_SECRET_KEY') }}"
+      GOOGLE_APPLICATION_CREDENTIALS: /run/secrets/gcp.json
+    commands:
+      - >-
+        cd /app && python -m pipelines.daily_bars
+        "{{ inputs.start_date }}" "{{ inputs.end_date }}"
+        --destination "{{ envs.gcs_raw_bucket_url }}"

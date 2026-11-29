@@ -1,0 +1,31 @@
+id: quotes
+namespace: tickermeld.ingestion
+
+description: Ingest Alpaca quotes for a half-open UTC interval.
+
+inputs:
+  - id: start_at
+    type: DATETIME
+  - id: end_at
+    type: DATETIME
+
+tasks:
+  - id: ingest_quotes
+    type: io.kestra.plugin.scripts.shell.Commands
+    containerImage: tickermeld:dev
+    timeout: PT30M
+    taskRunner:
+      type: io.kestra.plugin.scripts.runner.docker.Docker
+      pullPolicy: NEVER
+      user: root
+      volumes:
+        - "{{ envs.gcp_adc_host_path }}:/run/secrets/gcp.json:ro"
+    env:
+      APCA_API_KEY_ID: "{{ secret('APCA_API_KEY_ID') }}"
+      APCA_API_SECRET_KEY: "{{ secret('APCA_API_SECRET_KEY') }}"
+      GOOGLE_APPLICATION_CREDENTIALS: /run/secrets/gcp.json
+    commands:
+      - >-
+        cd /app && python -m pipelines.quotes
+        "{{ inputs.start_at }}" "{{ inputs.end_at }}"
+        --destination "{{ envs.gcs_raw_bucket_url }}"

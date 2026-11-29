@@ -1,4 +1,5 @@
 .env
+.env_encoded
 .data/
 .dlt/data/
 .dlt/secrets.toml
