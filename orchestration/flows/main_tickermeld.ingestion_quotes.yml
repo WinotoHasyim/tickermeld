@@ -29,3 +29,17 @@ tasks:
         cd /app && python -m pipelines.quotes
         "{{ inputs.start_at }}" "{{ inputs.end_at }}"
         --destination "{{ envs.gcs_raw_bucket_url }}"
+
+triggers:
+  - id: hourly_market_window
+    type: io.kestra.plugin.core.trigger.Schedule
+    cron: "25 9-17 * * 1-5" # Twenty-five minutes after each completed IEX hour.
+    timezone: America/New_York
+    recoverMissedSchedules: NONE
+    inputs:
+      start_at: >-
+        {{ trigger.date | dateAdd(-85, 'MINUTES') |
+           date("yyyy-MM-dd'T'HH:mm:ssXXX", timeZone="America/New_York") }}
+      end_at: >-
+        {{ trigger.date | dateAdd(-25, 'MINUTES') |
+           date("yyyy-MM-dd'T'HH:mm:ssXXX", timeZone="America/New_York") }}

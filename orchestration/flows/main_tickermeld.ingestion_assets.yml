@@ -22,3 +22,10 @@ tasks:
       - >-
         cd /app && python -m pipelines.assets
         --destination "{{ envs.gcs_raw_bucket_url }}"
+
+triggers:
+  - id: weekly
+    type: io.kestra.plugin.core.trigger.Schedule
+    cron: "0 3 * * 1" # Every Monday at 03:00 UTC.
+    timezone: UTC
+    recoverMissedSchedules: NONE
