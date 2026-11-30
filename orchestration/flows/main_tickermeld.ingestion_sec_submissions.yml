@@ -28,3 +28,17 @@ tasks:
         cd /app && python -m pipelines.sec_submissions incremental
         "{{ inputs.start_at }}" "{{ inputs.end_at }}"
         --destination "{{ envs.gcs_raw_bucket_url }}"
+
+triggers:
+  - id: hourly
+    type: io.kestra.plugin.core.trigger.Schedule
+    cron: "10 * * * *" # Ten minutes after each completed UTC hour.
+    timezone: UTC
+    recoverMissedSchedules: NONE
+    inputs:
+      start_at: >-
+        {{ trigger.date | dateAdd(-70, 'MINUTES') |
+           date("yyyy-MM-dd'T'HH:mm:ssXXX", timeZone='UTC') }}
+      end_at: >-
+        {{ trigger.date | dateAdd(-10, 'MINUTES') |
+           date("yyyy-MM-dd'T'HH:mm:ssXXX", timeZone='UTC') }}
