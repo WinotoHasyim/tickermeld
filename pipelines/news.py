@@ -2,23 +2,20 @@
 
 import argparse
 import os
-from datetime import UTC, date, datetime, time
+from datetime import datetime
 
 import dlt
 from dlt.sources.rest_api import rest_api_source
 from dotenv import load_dotenv
 
-from pipelines.helpers.time import format_alpaca_interval
+from pipelines.helpers.time import format_alpaca_interval, parse_timestamp
 from pipelines.settings import SYMBOLS
 
 ALPACA_DATA_URL = "https://data.alpaca.markets/v1beta1/"
 
 
-def news_source(start_date: date, end_date: date, base_url: str):
-    start, end = format_alpaca_interval(
-        datetime.combine(start_date, time.min, tzinfo=UTC),
-        datetime.combine(end_date, time.min, tzinfo=UTC),
-    )
+def news_source(start_at: datetime, end_at: datetime, base_url: str):
+    start, end = format_alpaca_interval(start_at, end_at)
 
     return rest_api_source(
         {
@@ -65,8 +62,8 @@ def news_source(start_date: date, end_date: date, base_url: str):
 def main() -> None:
     load_dotenv()
     parser = argparse.ArgumentParser()
-    parser.add_argument("start_date", type=date.fromisoformat)
-    parser.add_argument("end_date", type=date.fromisoformat)
+    parser.add_argument("start_at", type=parse_timestamp)
+    parser.add_argument("end_at", type=parse_timestamp)
     parser.add_argument("--destination", required=True)
     args = parser.parse_args()
 
@@ -78,7 +75,7 @@ def main() -> None:
     )
     print(
         pipeline.run(
-            news_source(args.start_date, args.end_date, ALPACA_DATA_URL),
+            news_source(args.start_at, args.end_at, ALPACA_DATA_URL),
             loader_file_format="parquet",
         )
     )

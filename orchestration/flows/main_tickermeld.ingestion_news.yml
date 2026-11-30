@@ -1,13 +1,13 @@
 id: news
 namespace: tickermeld.ingestion
 
-description: Ingest Alpaca news for a half-open date interval.
+description: Ingest Alpaca news for a half-open UTC interval.
 
 inputs:
-  - id: start_date
-    type: DATE
-  - id: end_date
-    type: DATE
+  - id: start_at
+    type: DATETIME
+  - id: end_at
+    type: DATETIME
 
 tasks:
   - id: ingest_news
@@ -27,5 +27,19 @@ tasks:
     commands:
       - >-
         cd /app && python -m pipelines.news
-        "{{ inputs.start_date }}" "{{ inputs.end_date }}"
+        "{{ inputs.start_at }}" "{{ inputs.end_at }}"
         --destination "{{ envs.gcs_raw_bucket_url }}"
+
+triggers:
+  - id: hourly
+    type: io.kestra.plugin.core.trigger.Schedule
+    cron: "20 * * * *" # Twenty minutes after each completed UTC hour.
+    timezone: UTC
+    recoverMissedSchedules: NONE
+    inputs:
+      start_at: >-
+        {{ trigger.date | dateAdd(-80, 'MINUTES') |
+           date("yyyy-MM-dd'T'HH:mm:ssXXX", timeZone="UTC") }}
+      end_at: >-
+        {{ trigger.date | dateAdd(-20, 'MINUTES') |
+           date("yyyy-MM-dd'T'HH:mm:ssXXX", timeZone="UTC") }}
