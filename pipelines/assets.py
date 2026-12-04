@@ -54,13 +54,18 @@ def assets_source(base_url: str):
 def main() -> None:
     load_dotenv()
     parser = argparse.ArgumentParser()
-    parser.add_argument("--destination", required=True)
+    parser.add_argument("--raw-bucket", required=True)
     args = parser.parse_args()
 
     pipeline = dlt.pipeline(
         pipeline_name="alpaca_assets",
         pipelines_dir=".dlt/state/dev/pipelines",
-        destination=dlt.destinations.filesystem(bucket_url=args.destination),
+        destination=dlt.destinations.bigquery(
+            project_id=os.environ["GCP_PROJECT_ID"],
+            location=os.environ["GCP_LOCATION"],
+            truncate_tables_on_staging_destination_before_load=False,
+        ),
+        staging=dlt.destinations.filesystem(bucket_url=args.raw_bucket),
         dataset_name="raw",
     )
     print(

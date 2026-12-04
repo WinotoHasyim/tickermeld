@@ -38,6 +38,8 @@ services:
       KESTRA_ADMIN_PASSWORD: ${KESTRA_ADMIN_PASSWORD:?}
       ENV_GCS_RAW_BUCKET_URL: ${GCS_RAW_BUCKET_URL:?}
       ENV_GCP_ADC_HOST_PATH: ${GCP_ADC_HOST_PATH:?}
+      ENV_GCP_PROJECT_ID: ${GCP_PROJECT_ID:?}
+      ENV_GCP_LOCATION: ${GCP_LOCATION:?}
     env_file:
       - .env_encoded
     volumes:
