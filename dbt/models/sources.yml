@@ -1,11 +1,66 @@
 version: 2
 
 sources:
+  - name: dlt
+    database: "{{ env_var('GCP_PROJECT_ID') }}"
+    schema: raw
+    loader: dlt
+    description: Metadata for completed dlt loads across all ingestion pipelines.
+
+    tables:
+      - name: _dlt_loads
+        description: Successful load packages and their insertion timestamps.
+
   - name: alpaca
     database: "{{ env_var('GCP_PROJECT_ID') }}"
     schema: raw
     loader: dlt
+    description: Raw market, reference, news, and corporate-action data from Alpaca.
 
+    # dlt may create new child tables when an API adds nested arrays. each new child will be declared here when it is intentionally consumed by dbt.
     tables:
       - name: assets
+        description: Asset snapshots for the configured symbol universe.
       - name: assets__attributes
+        description: Asset attributes normalized from the asset response.
+      # dlt creates one table per corporate-action subtype. each new table will be added here when a returned subtype is intentionally consumed by dbt.
+      - name: corporate_actions_cash_dividend
+        description: Cash-dividend corporate actions returned for the symbol universe.
+      - name: daily_bars
+        description: Daily OHLCV bars for the configured symbol universe.
+      - name: minute_bars
+        description: Minute OHLCV bars for the configured symbol universe.
+      - name: news
+        description: News articles associated with the symbol universe.
+      - name: news__symbols
+        description: Symbols associated with each news article.
+      - name: quotes
+        description: Historical quotes for the configured symbol universe.
+      - name: quotes__c
+        description: Condition codes associated with historical quotes.
+      - name: trades
+        description: Historical trades for the configured symbol universe.
+      - name: trades__c
+        description: Condition codes associated with historical trades.
+
+  - name: sec
+    database: "{{ env_var('GCP_PROJECT_ID') }}"
+    schema: raw
+    loader: dlt
+    description: Raw filing and financial-fact data from SEC EDGAR.
+
+    tables:
+      - name: sec_company_facts
+        description: Flattened XBRL Company Facts observations.
+      - name: sec_submission_entities
+        description: Company metadata returned with SEC submissions.
+      - name: sec_submission_entities__exchanges
+        description: Exchanges listed for each SEC submission entity.
+      - name: sec_submission_entities__filing_files
+        description: Historical SEC submission-file descriptors.
+      - name: sec_submission_entities__former_names
+        description: Former names reported for each SEC submission entity.
+      - name: sec_submission_entities__tickers
+        description: Tickers listed for each SEC submission entity.
+      - name: sec_submissions
+        description: Current and historical SEC filing submissions.
