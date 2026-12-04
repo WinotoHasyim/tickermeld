@@ -2,12 +2,13 @@
 
 import argparse
 import os
-from datetime import date, datetime
+from datetime import UTC, datetime
 
 from dlt.sources.rest_api import rest_api_source
 from dotenv import load_dotenv
 
 from pipelines.helpers.dlt_pipeline import raw_pipeline
+from pipelines.helpers.partition import add_partition_date, partition_source
 from pipelines.helpers.time import format_alpaca_interval, parse_timestamp
 from pipelines.settings import SYMBOLS
 
@@ -18,11 +19,7 @@ def flatten_trades(response: dict):
     currency = response.get("currency")
     for symbol, trades in response["trades"].items():
         for trade in trades:
-            row = {
-                "symbol": symbol,
-                **trade,
-                "event_date": date.fromisoformat(trade["t"][:10]),
-            }
+            row = {"symbol": symbol, **trade}
             if currency is not None:
                 row["currency"] = currency
             yield row
@@ -30,8 +27,9 @@ def flatten_trades(response: dict):
 
 def trades_source(start_at: datetime, end_at: datetime, base_url: str):
     start, end = format_alpaca_interval(start_at, end_at)
+    ingestion_date = datetime.now(UTC).date()
 
-    return rest_api_source(
+    source = rest_api_source(
         {
             "client": {
                 "base_url": base_url,
@@ -50,7 +48,7 @@ def trades_source(start_at: datetime, end_at: datetime, base_url: str):
                     "name": "trades",
                     "write_disposition": "append",
                     "columns": {
-                        "event_date": {
+                        "ingestion_date": {
                             "data_type": "date",
                             "nullable": False,
                             "partition": True,
@@ -58,7 +56,14 @@ def trades_source(start_at: datetime, end_at: datetime, base_url: str):
                         "t": {"data_type": "text", "nullable": False},
                         "p": {"data_type": "double", "nullable": False},
                     },
-                    "processing_steps": [{"yield_map": flatten_trades}],
+                    "processing_steps": [
+                        {"yield_map": flatten_trades},
+                        {
+                            "map": lambda trade: add_partition_date(
+                                trade, "ingestion_date", ingestion_date
+                            )
+                        },
+                    ],
                     "endpoint": {
                         "path": "v2/stocks/trades",
                         "data_selector": "$",
@@ -76,6 +81,7 @@ def trades_source(start_at: datetime, end_at: datetime, base_url: str):
         },
         name="alpaca_trades",
     )
+    return partition_source(source, "ingestion_date")
 
 
 def main() -> None:

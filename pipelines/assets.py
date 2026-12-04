@@ -2,12 +2,14 @@
 
 import argparse
 import os
+from datetime import UTC, datetime
 
 import dlt
 from dlt.sources.rest_api import rest_api_source
 from dotenv import load_dotenv
 
 from pipelines.helpers.dlt_pipeline import raw_pipeline
+from pipelines.helpers.partition import add_partition_date, partition_source
 from pipelines.settings import SYMBOLS
 
 ALPACA_TRADING_URL = "https://paper-api.alpaca.markets/"
@@ -19,7 +21,8 @@ def asset_symbols():
 
 
 def assets_source(base_url: str):
-    return rest_api_source(
+    ingestion_date = datetime.now(UTC).date()
+    source = rest_api_source(
         {
             "client": {
                 "base_url": base_url,
@@ -33,6 +36,13 @@ def assets_source(base_url: str):
                 {
                     "name": "assets",
                     "write_disposition": "append",
+                    "processing_steps": [
+                        {
+                            "map": lambda asset: add_partition_date(
+                                asset, "ingestion_date", ingestion_date
+                            )
+                        }
+                    ],
                     "endpoint": {
                         "path": "v2/assets/{symbol_or_asset_id}",
                         "paginator": "single_page",
@@ -50,6 +60,7 @@ def assets_source(base_url: str):
         },
         name="alpaca_assets",
     )
+    return partition_source(source, "ingestion_date")
 
 
 def main() -> None:

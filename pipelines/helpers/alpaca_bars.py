@@ -1,11 +1,12 @@
 """Shared Alpaca historical-bars source."""
 
 import os
-from datetime import date, datetime
+from datetime import UTC, datetime
 
 from dlt.sources.rest_api import rest_api_source
 
 from pipelines.helpers.time import format_alpaca_interval
+from pipelines.helpers.partition import add_partition_date, partition_source
 from pipelines.settings import SYMBOLS
 
 ALPACA_DATA_URL = "https://data.alpaca.markets/"
@@ -15,11 +16,7 @@ def flatten_bars(response: dict):
     currency = response.get("currency")
     for symbol, bars in response["bars"].items():
         for bar in bars:
-            row = {
-                "symbol": symbol,
-                **bar,
-                "event_date": date.fromisoformat(bar["t"][:10]),
-            }
+            row = {"symbol": symbol, **bar}
             if currency is not None:
                 row["currency"] = currency
             yield row
@@ -34,8 +31,9 @@ def bars_source(
     base_url: str = ALPACA_DATA_URL,
 ):
     start, end = format_alpaca_interval(start_at, end_at)
+    ingestion_date = datetime.now(UTC).date()
 
-    return rest_api_source(
+    source = rest_api_source(
         {
             "client": {
                 "base_url": base_url,
@@ -54,7 +52,7 @@ def bars_source(
                     "name": resource_name,
                     "write_disposition": "append",
                     "columns": {
-                        "event_date": {
+                        "ingestion_date": {
                             "data_type": "date",
                             "nullable": False,
                             "partition": True,
@@ -66,7 +64,14 @@ def bars_source(
                         "c": {"data_type": "double", "nullable": False},
                         "vw": {"data_type": "double", "nullable": False},
                     },
-                    "processing_steps": [{"yield_map": flatten_bars}],
+                    "processing_steps": [
+                        {"yield_map": flatten_bars},
+                        {
+                            "map": lambda bar: add_partition_date(
+                                bar, "ingestion_date", ingestion_date
+                            )
+                        },
+                    ],
                     "endpoint": {
                         "path": "v2/stocks/bars",
                         "data_selector": "$",
@@ -86,3 +91,4 @@ def bars_source(
         },
         name=f"alpaca_{resource_name}",
     )
+    return partition_source(source, "ingestion_date")

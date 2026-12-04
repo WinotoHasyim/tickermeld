@@ -1,16 +1,22 @@
 """Load SEC Company Facts observations for the fixed equity universe."""
 
 import argparse
-from datetime import date
+from datetime import UTC, date, datetime
 
 import dlt
 from dotenv import load_dotenv
 
 from pipelines.helpers.dlt_pipeline import raw_pipeline
+from pipelines.helpers.partition import partition_source
 from pipelines.helpers.sec import SEC_DATA_URL, SEC_FILES_URL, get_sec_json, sec_companies_resource
 
 
-def company_fact_rows(payload: dict, start_date: date, end_date: date):
+def company_fact_rows(
+    payload: dict,
+    start_date: date,
+    end_date: date,
+    ingestion_date: date,
+):
     for taxonomy, concepts in payload["facts"].items():
         for concept, definition in concepts.items():
             concept_fields = {key: value for key, value in definition.items() if key != "units"}
@@ -25,6 +31,7 @@ def company_fact_rows(payload: dict, start_date: date, end_date: date):
                             "concept": concept,
                             **concept_fields,
                             "unit": unit,
+                            "ingestion_date": ingestion_date,
                             **observation,
                         }
 
@@ -36,6 +43,11 @@ def company_fact_rows(payload: dict, start_date: date, end_date: date):
         "cik": {"data_type": "text", "nullable": False},
         "val": {"data_type": "text", "nullable": False},
         "filed": {"data_type": "text", "nullable": False},
+        "ingestion_date": {
+            "data_type": "date",
+            "nullable": False,
+            "partition": True,
+        },
         "start": {"data_type": "text", "nullable": True},
         "end": {"data_type": "text", "nullable": False},
     },
@@ -44,17 +56,16 @@ def sec_company_facts_resource(
     company: dict,
     start_date: date,
     end_date: date,
+    ingestion_date: date,
     data_url: str = SEC_DATA_URL,
 ):
     requested_cik = str(company["cik"]).zfill(10)
-    payload = get_sec_json(
-        f"{data_url.rstrip('/')}/api/xbrl/companyfacts/CIK{requested_cik}.json"
-    )
-    yield from company_fact_rows(payload, start_date, end_date)
+    payload = get_sec_json(f"{data_url.rstrip('/')}/api/xbrl/companyfacts/CIK{requested_cik}.json")
+    yield from company_fact_rows(payload, start_date, end_date, ingestion_date)
 
 
 @dlt.source(name="sec_company_facts")
-def sec_company_facts_source(
+def _sec_company_facts_source(
     start_date: date,
     end_date: date,
     data_url: str = SEC_DATA_URL,
@@ -64,7 +75,22 @@ def sec_company_facts_source(
         raise ValueError("start date must be before end date")
 
     companies = sec_companies_resource(files_url)
-    return companies | sec_company_facts_resource(start_date, end_date, data_url)
+    return companies | sec_company_facts_resource(
+        start_date,
+        end_date,
+        datetime.now(UTC).date(),
+        data_url,
+    )
+
+
+def sec_company_facts_source(
+    start_date: date,
+    end_date: date,
+    data_url: str = SEC_DATA_URL,
+    files_url: str = SEC_FILES_URL,
+):
+    source = _sec_company_facts_source(start_date, end_date, data_url, files_url)
+    return partition_source(source, "ingestion_date")
 
 
 def main() -> None:

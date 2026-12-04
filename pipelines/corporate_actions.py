@@ -2,12 +2,13 @@
 
 import argparse
 import os
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, timedelta
 
 from dlt.sources.rest_api import rest_api_source
 from dotenv import load_dotenv
 
 from pipelines.helpers.dlt_pipeline import raw_pipeline
+from pipelines.helpers.partition import add_partition_date, partition_source
 from pipelines.settings import SYMBOLS
 
 ALPACA_DATA_URL = "https://data.alpaca.markets/"
@@ -53,7 +54,9 @@ def corporate_action_table(action: dict) -> str:
 def normalize_doubles(value):
     if isinstance(value, dict):
         return {
-            key: float(child) if key in DOUBLE_FIELDS and child is not None else normalize_doubles(child)
+            key: float(child)
+            if key in DOUBLE_FIELDS and child is not None
+            else normalize_doubles(child)
             for key, child in value.items()
         }
     if isinstance(value, list):
@@ -74,8 +77,9 @@ def corporate_actions_source(start_date: date, end_date: date, base_url: str):
 
     start = start_date.isoformat()
     end = (end_date - timedelta(days=1)).isoformat()
+    ingestion_date = datetime.now(UTC).date()
 
-    return rest_api_source(
+    source = rest_api_source(
         {
             "client": {
                 "base_url": base_url,
@@ -94,7 +98,21 @@ def corporate_actions_source(start_date: date, end_date: date, base_url: str):
                     "name": "corporate_actions",
                     "table_name": corporate_action_table,
                     "write_disposition": "append",
-                    "processing_steps": [{"yield_map": flatten_corporate_actions}],
+                    "columns": {
+                        "ingestion_date": {
+                            "data_type": "date",
+                            "nullable": False,
+                            "partition": True,
+                        }
+                    },
+                    "processing_steps": [
+                        {"yield_map": flatten_corporate_actions},
+                        {
+                            "map": lambda action: add_partition_date(
+                                action, "ingestion_date", ingestion_date
+                            )
+                        },
+                    ],
                     "endpoint": {
                         "path": "v1/corporate-actions",
                         "data_selector": "$",
@@ -113,6 +131,7 @@ def corporate_actions_source(start_date: date, end_date: date, base_url: str):
         },
         name="alpaca_corporate_actions",
     )
+    return partition_source(source, "ingestion_date")
 
 
 def main() -> None:

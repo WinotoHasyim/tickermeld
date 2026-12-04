@@ -8,6 +8,7 @@ import dlt
 from dotenv import load_dotenv
 
 from pipelines.helpers.dlt_pipeline import raw_pipeline
+from pipelines.helpers.partition import add_partition_date, partition_source
 from pipelines.helpers.sec import (
     SEC_DATA_URL,
     SEC_FILES_URL,
@@ -22,6 +23,11 @@ SUBMISSION_HINTS = dlt.mark.make_hints(
         "filingDate": {"data_type": "text"},
         "reportDate": {"data_type": "text"},
         "acceptanceDateTime": {"data_type": "text"},
+        "ingestion_date": {
+            "data_type": "date",
+            "nullable": False,
+            "partition": True,
+        },
     },
 )
 ENTITY_HINTS = dlt.mark.make_hints(
@@ -37,6 +43,11 @@ ENTITY_HINTS = dlt.mark.make_hints(
         "addresses__mailing__country_code": {"data_type": "text"},
         "addresses__mailing__foreign_state_territory": {"data_type": "text"},
         "addresses__mailing__street2": {"data_type": "text"},
+        "ingestion_date": {
+            "data_type": "date",
+            "nullable": False,
+            "partition": True,
+        },
     },
     nested_hints={
         "formerNames": dlt.mark.make_nested_hints(
@@ -55,14 +66,21 @@ ENTITY_HINTS = dlt.mark.make_hints(
 )
 
 
-def filing_rows(columns: dict[str, list], cik: str, source_file: str):
+def filing_rows(
+    columns: dict[str, list],
+    cik: str,
+    source_file: str,
+    ingestion_date: date,
+):
     fields = list(columns)
     for values in zip(*(columns[field] for field in fields), strict=True):
-        yield {
+        filing = {
             "cik": cik,
             "_source_file": source_file,
+            "ingestion_date": ingestion_date,
             **dict(zip(fields, values, strict=True)),
         }
+        yield filing
 
 
 def filing_in_range(filing: dict, start_date: date, end_date: date) -> bool:
@@ -87,6 +105,7 @@ def sec_submissions_resource(
     mode: Literal["backfill", "incremental"],
     start: date | datetime,
     end: date | datetime,
+    ingestion_date: date,
     data_url: str = SEC_DATA_URL,
 ):
     requested_cik = str(company["cik"]).zfill(10)
@@ -97,11 +116,12 @@ def sec_submissions_resource(
     if mode == "backfill":
         entity = {key: value for key, value in payload.items() if key != "filings"}
         entity["filing_files"] = payload["filings"]["files"]
+        add_partition_date(entity, "ingestion_date", ingestion_date)
         yield dlt.mark.with_hints(entity, ENTITY_HINTS, create_table_variant=True)
 
     seen_accessions = set()
 
-    for filing in filing_rows(payload["filings"]["recent"], cik, source_file):
+    for filing in filing_rows(payload["filings"]["recent"], cik, source_file, ingestion_date):
         accession_number = filing["accessionNumber"]
         seen_accessions.add(accession_number)
 
@@ -121,18 +141,16 @@ def sec_submissions_resource(
             continue
         name = historical_file["name"]
         payload = get_sec_json(f"{data_url.rstrip('/')}/submissions/{name}")
-        for filing in filing_rows(payload, cik, name):
+        for filing in filing_rows(payload, cik, name, ingestion_date):
             accession_number = filing["accessionNumber"]
-            if accession_number in seen_accessions or not filing_in_range(
-                filing, start, end
-            ):
+            if accession_number in seen_accessions or not filing_in_range(filing, start, end):
                 continue
             seen_accessions.add(accession_number)
             yield dlt.mark.with_hints(filing, SUBMISSION_HINTS)
 
 
 @dlt.source(name="sec_submissions")
-def sec_submissions_source(
+def _sec_submissions_source(
     mode: Literal["backfill", "incremental"],
     start: date | datetime,
     end: date | datetime,
@@ -141,15 +159,30 @@ def sec_submissions_source(
 ):
     if mode == "backfill" and (type(start) is not date or type(end) is not date):
         raise TypeError("backfill requires dates")
-    if mode == "incremental" and not (
-        isinstance(start, datetime) and isinstance(end, datetime)
-    ):
+    if mode == "incremental" and not (isinstance(start, datetime) and isinstance(end, datetime)):
         raise TypeError("incremental requires timestamps")
     if start >= end:
         raise ValueError("start must be before end")
 
     companies = sec_companies_resource(files_url)
-    return companies | sec_submissions_resource(mode, start, end, data_url)
+    return companies | sec_submissions_resource(
+        mode,
+        start,
+        end,
+        datetime.now(UTC).date(),
+        data_url,
+    )
+
+
+def sec_submissions_source(
+    mode: Literal["backfill", "incremental"],
+    start: date | datetime,
+    end: date | datetime,
+    data_url: str = SEC_DATA_URL,
+    files_url: str = SEC_FILES_URL,
+):
+    source = _sec_submissions_source(mode, start, end, data_url, files_url)
+    return partition_source(source, "ingestion_date")
 
 
 def main() -> None:
