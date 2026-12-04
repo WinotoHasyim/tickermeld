@@ -22,12 +22,14 @@ tasks:
         - "{{ envs.gcp_adc_host_path }}:/run/secrets/gcp.json:ro"
     env:
       SEC_USER_AGENT: "{{ secret('SEC_USER_AGENT') }}"
+      GCS_RAW_BUCKET_URL: "{{ envs.gcs_raw_bucket_url }}"
+      GCP_PROJECT_ID: "{{ envs.gcp_project_id }}"
+      GCP_LOCATION: "{{ envs.gcp_location }}"
       GOOGLE_APPLICATION_CREDENTIALS: /run/secrets/gcp.json
     commands:
       - >-
         cd /app && python -m pipelines.sec_company_facts
         "{{ inputs.start_date }}" "{{ inputs.end_date }}"
-        --destination "{{ envs.gcs_raw_bucket_url }}"
 
 triggers:
   - id: daily

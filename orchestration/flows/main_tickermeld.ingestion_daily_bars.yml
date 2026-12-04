@@ -1,7 +1,7 @@
 id: daily_bars
 namespace: tickermeld.ingestion
 
-description: Ingest Alpaca daily bars for a half-open date interval.
+description: Ingest Alpaca daily bars for a half-open market-date interval.
 
 inputs:
   - id: start_date
@@ -23,12 +23,14 @@ tasks:
     env:
       APCA_API_KEY_ID: "{{ secret('APCA_API_KEY_ID') }}"
       APCA_API_SECRET_KEY: "{{ secret('APCA_API_SECRET_KEY') }}"
+      GCS_RAW_BUCKET_URL: "{{ envs.gcs_raw_bucket_url }}"
+      GCP_PROJECT_ID: "{{ envs.gcp_project_id }}"
+      GCP_LOCATION: "{{ envs.gcp_location }}"
       GOOGLE_APPLICATION_CREDENTIALS: /run/secrets/gcp.json
     commands:
       - >-
         cd /app && python -m pipelines.daily_bars
         "{{ inputs.start_date }}" "{{ inputs.end_date }}"
-        --destination "{{ envs.gcs_raw_bucket_url }}"
 
 triggers:
   - id: weekdays_after_market

@@ -1,7 +1,7 @@
 """Shared Alpaca historical-bars source."""
 
 import os
-from datetime import datetime
+from datetime import date, datetime
 
 from dlt.sources.rest_api import rest_api_source
 
@@ -15,7 +15,11 @@ def flatten_bars(response: dict):
     currency = response.get("currency")
     for symbol, bars in response["bars"].items():
         for bar in bars:
-            row = {"symbol": symbol, **bar}
+            row = {
+                "symbol": symbol,
+                **bar,
+                "event_date": date.fromisoformat(bar["t"][:10]),
+            }
             if currency is not None:
                 row["currency"] = currency
             yield row
@@ -50,6 +54,11 @@ def bars_source(
                     "name": resource_name,
                     "write_disposition": "append",
                     "columns": {
+                        "event_date": {
+                            "data_type": "date",
+                            "nullable": False,
+                            "partition": True,
+                        },
                         "t": {"data_type": "text", "nullable": False},
                         "o": {"data_type": "double", "nullable": False},
                         "h": {"data_type": "double", "nullable": False},

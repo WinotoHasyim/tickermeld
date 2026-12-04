@@ -4,10 +4,10 @@ import argparse
 import os
 from datetime import date, timedelta
 
-import dlt
 from dlt.sources.rest_api import rest_api_source
 from dotenv import load_dotenv
 
+from pipelines.helpers.dlt_pipeline import raw_pipeline
 from pipelines.settings import SYMBOLS
 
 ALPACA_DATA_URL = "https://data.alpaca.markets/"
@@ -120,15 +120,9 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("start_date", type=date.fromisoformat)
     parser.add_argument("end_date", type=date.fromisoformat)
-    parser.add_argument("--destination", required=True)
     args = parser.parse_args()
 
-    pipeline = dlt.pipeline(
-        pipeline_name="alpaca_corporate_actions",
-        pipelines_dir=".dlt/state/dev/pipelines",
-        destination=dlt.destinations.filesystem(bucket_url=args.destination),
-        dataset_name="raw",
-    )
+    pipeline = raw_pipeline("alpaca_corporate_actions")
     print(
         pipeline.run(
             corporate_actions_source(args.start_date, args.end_date, ALPACA_DATA_URL),

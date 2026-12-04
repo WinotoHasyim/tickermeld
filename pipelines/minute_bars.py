@@ -3,10 +3,10 @@
 import argparse
 from datetime import datetime
 
-import dlt
 from dotenv import load_dotenv
 
 from pipelines.helpers.alpaca_bars import ALPACA_DATA_URL, bars_source
+from pipelines.helpers.dlt_pipeline import raw_pipeline
 from pipelines.helpers.time import parse_timestamp
 
 
@@ -25,15 +25,9 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("start_at", type=parse_timestamp)
     parser.add_argument("end_at", type=parse_timestamp)
-    parser.add_argument("--destination", required=True)
     args = parser.parse_args()
 
-    pipeline = dlt.pipeline(
-        pipeline_name="alpaca_minute_bars",
-        pipelines_dir=".dlt/state/dev/pipelines",
-        destination=dlt.destinations.filesystem(bucket_url=args.destination),
-        dataset_name="raw",
-    )
+    pipeline = raw_pipeline("alpaca_minute_bars")
     print(
         pipeline.run(
             minute_bars_source(args.start_at, args.end_at, ALPACA_DATA_URL),

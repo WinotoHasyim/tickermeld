@@ -2,12 +2,12 @@
 
 import argparse
 import os
-from datetime import datetime
+from datetime import date, datetime
 
-import dlt
 from dlt.sources.rest_api import rest_api_source
 from dotenv import load_dotenv
 
+from pipelines.helpers.dlt_pipeline import raw_pipeline
 from pipelines.helpers.time import format_alpaca_interval, parse_timestamp
 from pipelines.settings import SYMBOLS
 
@@ -18,7 +18,11 @@ def flatten_trades(response: dict):
     currency = response.get("currency")
     for symbol, trades in response["trades"].items():
         for trade in trades:
-            row = {"symbol": symbol, **trade}
+            row = {
+                "symbol": symbol,
+                **trade,
+                "event_date": date.fromisoformat(trade["t"][:10]),
+            }
             if currency is not None:
                 row["currency"] = currency
             yield row
@@ -46,6 +50,11 @@ def trades_source(start_at: datetime, end_at: datetime, base_url: str):
                     "name": "trades",
                     "write_disposition": "append",
                     "columns": {
+                        "event_date": {
+                            "data_type": "date",
+                            "nullable": False,
+                            "partition": True,
+                        },
                         "t": {"data_type": "text", "nullable": False},
                         "p": {"data_type": "double", "nullable": False},
                     },
@@ -74,15 +83,9 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("start_at", type=parse_timestamp)
     parser.add_argument("end_at", type=parse_timestamp)
-    parser.add_argument("--destination", required=True)
     args = parser.parse_args()
 
-    pipeline = dlt.pipeline(
-        pipeline_name="alpaca_trades",
-        pipelines_dir=".dlt/state/dev/pipelines",
-        destination=dlt.destinations.filesystem(bucket_url=args.destination),
-        dataset_name="raw",
-    )
+    pipeline = raw_pipeline("alpaca_trades")
     print(
         pipeline.run(
             trades_source(args.start_at, args.end_at, ALPACA_DATA_URL),

@@ -6,6 +6,7 @@ from datetime import date
 import dlt
 from dotenv import load_dotenv
 
+from pipelines.helpers.dlt_pipeline import raw_pipeline
 from pipelines.helpers.sec import SEC_DATA_URL, SEC_FILES_URL, get_sec_json, sec_companies_resource
 
 
@@ -71,15 +72,9 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("start_date", type=date.fromisoformat)
     parser.add_argument("end_date", type=date.fromisoformat)
-    parser.add_argument("--destination", required=True)
     args = parser.parse_args()
 
-    pipeline = dlt.pipeline(
-        pipeline_name="sec_company_facts",
-        pipelines_dir=".dlt/state/dev/pipelines",
-        destination=dlt.destinations.filesystem(bucket_url=args.destination),
-        dataset_name="raw",
-    )
+    pipeline = raw_pipeline("sec_company_facts")
     print(
         pipeline.run(
             sec_company_facts_source(args.start_date, args.end_date),

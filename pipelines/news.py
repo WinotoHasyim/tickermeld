@@ -4,10 +4,10 @@ import argparse
 import os
 from datetime import datetime
 
-import dlt
 from dlt.sources.rest_api import rest_api_source
 from dotenv import load_dotenv
 
+from pipelines.helpers.dlt_pipeline import raw_pipeline
 from pipelines.helpers.time import format_alpaca_interval, parse_timestamp
 from pipelines.settings import SYMBOLS
 
@@ -64,15 +64,9 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("start_at", type=parse_timestamp)
     parser.add_argument("end_at", type=parse_timestamp)
-    parser.add_argument("--destination", required=True)
     args = parser.parse_args()
 
-    pipeline = dlt.pipeline(
-        pipeline_name="alpaca_news",
-        pipelines_dir=".dlt/state/dev/pipelines",
-        destination=dlt.destinations.filesystem(bucket_url=args.destination),
-        dataset_name="raw",
-    )
+    pipeline = raw_pipeline("alpaca_news")
     print(
         pipeline.run(
             news_source(args.start_at, args.end_at, ALPACA_DATA_URL),

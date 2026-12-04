@@ -7,6 +7,7 @@ import dlt
 from dlt.sources.rest_api import rest_api_source
 from dotenv import load_dotenv
 
+from pipelines.helpers.dlt_pipeline import raw_pipeline
 from pipelines.settings import SYMBOLS
 
 ALPACA_TRADING_URL = "https://paper-api.alpaca.markets/"
@@ -54,20 +55,9 @@ def assets_source(base_url: str):
 def main() -> None:
     load_dotenv()
     parser = argparse.ArgumentParser()
-    parser.add_argument("--raw-bucket", required=True)
-    args = parser.parse_args()
+    parser.parse_args()
 
-    pipeline = dlt.pipeline(
-        pipeline_name="alpaca_assets",
-        pipelines_dir=".dlt/state/dev/pipelines",
-        destination=dlt.destinations.bigquery(
-            project_id=os.environ["GCP_PROJECT_ID"],
-            location=os.environ["GCP_LOCATION"],
-            truncate_tables_on_staging_destination_before_load=False,
-        ),
-        staging=dlt.destinations.filesystem(bucket_url=args.raw_bucket),
-        dataset_name="raw",
-    )
+    pipeline = raw_pipeline("alpaca_assets")
     print(
         pipeline.run(
             assets_source(ALPACA_TRADING_URL),

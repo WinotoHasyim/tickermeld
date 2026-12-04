@@ -7,6 +7,7 @@ from typing import Literal
 import dlt
 from dotenv import load_dotenv
 
+from pipelines.helpers.dlt_pipeline import raw_pipeline
 from pipelines.helpers.sec import (
     SEC_DATA_URL,
     SEC_FILES_URL,
@@ -159,20 +160,13 @@ def main() -> None:
     backfill = commands.add_parser("backfill")
     backfill.add_argument("start", type=date.fromisoformat)
     backfill.add_argument("end", type=date.fromisoformat)
-    backfill.add_argument("--destination", required=True)
 
     incremental = commands.add_parser("incremental")
     incremental.add_argument("start", type=parse_timestamp)
     incremental.add_argument("end", type=parse_timestamp)
-    incremental.add_argument("--destination", required=True)
     args = parser.parse_args()
 
-    pipeline = dlt.pipeline(
-        pipeline_name="sec_submissions",
-        pipelines_dir=".dlt/state/dev/pipelines",
-        destination=dlt.destinations.filesystem(bucket_url=args.destination),
-        dataset_name="raw",
-    )
+    pipeline = raw_pipeline("sec_submissions")
     print(
         pipeline.run(
             sec_submissions_source(args.mode, args.start, args.end),
