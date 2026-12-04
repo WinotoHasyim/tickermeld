@@ -1,0 +1,9 @@
+tickermeld:
+  target: dev
+  outputs:
+    dev:
+      type: bigquery
+      method: oauth
+      database: "{{ env_var('GCP_PROJECT_ID') }}"
+      schema: staging
+      location: "{{ env_var('GCP_LOCATION') }}"

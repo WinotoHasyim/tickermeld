@@ -1,0 +1,14 @@
+name: tickermeld
+version: 1.0.0
+config-version: 2
+
+require-dbt-version: [">=2.0.0", "<3.0.0"]
+
+profile: tickermeld
+
+model-paths:
+  - models
+
+clean-targets:
+  - target
+  - dbt_packages

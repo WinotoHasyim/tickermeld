@@ -8,6 +8,9 @@ dependencies = [
 ]
 
 [dependency-groups]
+dbt = [
+    "dbt>=2,<3",
+]
 dev = [
     "dlt[hub]>=1.32,<2",
     "duckdb>=1.4,<2",

@@ -1,0 +1,11 @@
+version: 2
+
+sources:
+  - name: alpaca
+    database: "{{ env_var('GCP_PROJECT_ID') }}"
+    schema: raw
+    loader: dlt
+
+    tables:
+      - name: assets
+      - name: assets__attributes
