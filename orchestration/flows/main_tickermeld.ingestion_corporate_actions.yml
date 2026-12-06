@@ -31,15 +31,3 @@ tasks:
       - >-
         cd /app && python -m pipelines.corporate_actions
         "{{ inputs.start_date }}" "{{ inputs.end_date }}"
-
-triggers:
-  - id: daily
-    type: io.kestra.plugin.core.trigger.Schedule
-    cron: "0 7 * * *" # Daily at 07:00 ET with a rolling 30-date lookback.
-    timezone: America/New_York
-    recoverMissedSchedules: NONE
-    inputs:
-      start_date: >-
-        {{ trigger.date | dateAdd(-30, 'DAYS') |
-           date('yyyy-MM-dd', timeZone='America/New_York') }}
-      end_date: "{{ trigger.date | date('yyyy-MM-dd', timeZone='America/New_York') }}"

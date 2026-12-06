@@ -1,0 +1,84 @@
+id: daily
+namespace: tickermeld.ingestion
+
+description: Ingest the historical datasets for one completed processing date.
+
+inputs:
+  - id: processing_date
+    type: DATE
+
+tasks:
+  - id: ingest_daily_bars
+    type: io.kestra.plugin.core.flow.Subflow
+    namespace: tickermeld.ingestion
+    flowId: daily_bars
+    inputs:
+      start_date: "{{ inputs.processing_date }}"
+      end_date: "{{ inputs.processing_date | dateAdd(1, 'DAYS') | date('yyyy-MM-dd') }}"
+
+  - id: ingest_minute_bars
+    type: io.kestra.plugin.core.flow.Subflow
+    namespace: tickermeld.ingestion
+    flowId: minute_bars
+    inputs:
+      start_at: "{{ inputs.processing_date }}T00:00:00Z"
+      end_at: "{{ inputs.processing_date | dateAdd(1, 'DAYS') | date('yyyy-MM-dd') }}T00:00:00Z"
+
+  - id: ingest_trades
+    type: io.kestra.plugin.core.flow.Subflow
+    namespace: tickermeld.ingestion
+    flowId: trades
+    inputs:
+      start_at: "{{ inputs.processing_date }}T00:00:00Z"
+      end_at: "{{ inputs.processing_date | dateAdd(1, 'DAYS') | date('yyyy-MM-dd') }}T00:00:00Z"
+
+  - id: ingest_quotes
+    type: io.kestra.plugin.core.flow.Subflow
+    namespace: tickermeld.ingestion
+    flowId: quotes
+    inputs:
+      start_at: "{{ inputs.processing_date }}T00:00:00Z"
+      end_at: "{{ inputs.processing_date | dateAdd(1, 'DAYS') | date('yyyy-MM-dd') }}T00:00:00Z"
+
+  - id: ingest_news
+    type: io.kestra.plugin.core.flow.Subflow
+    namespace: tickermeld.ingestion
+    flowId: news
+    inputs:
+      start_at: "{{ inputs.processing_date }}T00:00:00Z"
+      end_at: "{{ inputs.processing_date | dateAdd(1, 'DAYS') | date('yyyy-MM-dd') }}T00:00:00Z"
+
+  - id: ingest_corporate_actions
+    type: io.kestra.plugin.core.flow.Subflow
+    namespace: tickermeld.ingestion
+    flowId: corporate_actions
+    inputs:
+      start_date: "{{ inputs.processing_date | dateAdd(-29, 'DAYS') | date('yyyy-MM-dd') }}"
+      end_date: "{{ inputs.processing_date | dateAdd(1, 'DAYS') | date('yyyy-MM-dd') }}"
+
+  - id: ingest_sec_submissions
+    type: io.kestra.plugin.core.flow.Subflow
+    namespace: tickermeld.ingestion
+    flowId: sec_submissions
+    inputs:
+      start_at: "{{ inputs.processing_date }}T00:00:00Z"
+      end_at: "{{ inputs.processing_date | dateAdd(1, 'DAYS') | date('yyyy-MM-dd') }}T00:00:00Z"
+
+  - id: ingest_sec_company_facts
+    type: io.kestra.plugin.core.flow.Subflow
+    namespace: tickermeld.ingestion
+    flowId: sec_company_facts
+    inputs:
+      start_date: "{{ inputs.processing_date }}"
+      end_date: "{{ inputs.processing_date | dateAdd(1, 'DAYS') | date('yyyy-MM-dd') }}"
+
+triggers:
+  - id: daily
+    type: io.kestra.plugin.core.trigger.Schedule
+    cron: "0 7 * * *" # Daily at 07:00 ET for the previous completed date.
+    timezone: America/New_York
+    recoverMissedSchedules: NONE
+    inputs:
+      processing_date: >-
+        {{ trigger.date | dateAdd(-1, 'DAYS') |
+           date('yyyy-MM-dd', timeZone='America/New_York') }}
