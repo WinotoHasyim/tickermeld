@@ -6,7 +6,7 @@ description: Ingest weekly asset snapshots for the fixed Alpaca symbol universe.
 tasks:
   - id: ingest_assets
     type: io.kestra.plugin.scripts.shell.Commands
-    containerImage: tickermeld:dev
+    containerImage: tickermeld-ingestion:dev
     timeout: PT15M
     taskRunner:
       type: io.kestra.plugin.scripts.runner.docker.Docker

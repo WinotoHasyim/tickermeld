@@ -72,6 +72,11 @@ tasks:
       start_date: "{{ inputs.processing_date }}"
       end_date: "{{ inputs.processing_date | dateAdd(1, 'DAYS') | date('yyyy-MM-dd') }}"
 
+  - id: build_analytics
+    type: io.kestra.plugin.core.flow.Subflow
+    namespace: tickermeld.analytics
+    flowId: build
+
 triggers:
   - id: daily
     type: io.kestra.plugin.core.trigger.Schedule

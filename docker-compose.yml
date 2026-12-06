@@ -1,6 +1,22 @@
 name: tickermeld
 
 services:
+  ingestion-image:
+    profiles:
+      - build
+    build:
+      context: .
+      dockerfile: pipelines/Dockerfile
+    image: tickermeld-ingestion:dev
+
+  dbt-image:
+    profiles:
+      - build
+    build:
+      context: .
+      dockerfile: dbt/Dockerfile
+    image: tickermeld-dbt:dev
+
   kestra-postgres:
     image: postgres:18-alpine
     environment:

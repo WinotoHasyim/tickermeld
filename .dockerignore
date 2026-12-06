@@ -3,5 +3,17 @@
 !.dlt/config.toml
 !pipelines/
 !pipelines/**
+pipelines/**/__pycache__/
+pipelines/Dockerfile
+!dbt/
+!dbt/dbt_project.yml
+!dbt/profiles.yml
+!dbt/models/
+!dbt/models/**
+dbt/Dockerfile
+dbt/.user.yml
+dbt/dbt_packages/
+dbt/logs/
+dbt/target/
 !pyproject.toml
 !uv.lock

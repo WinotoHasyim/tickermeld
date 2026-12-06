@@ -12,7 +12,7 @@ inputs:
 tasks:
   - id: ingest_sec_submissions_backfill
     type: io.kestra.plugin.scripts.shell.Commands
-    containerImage: tickermeld:dev
+    containerImage: tickermeld-ingestion:dev
     timeout: PT2H
     taskRunner:
       type: io.kestra.plugin.scripts.runner.docker.Docker

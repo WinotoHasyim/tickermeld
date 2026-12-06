@@ -1,0 +1,22 @@
+id: build
+namespace: tickermeld.analytics
+
+description: Build and test the TickerMeld analytics project after ingestion succeeds.
+
+tasks:
+  - id: dbt_build
+    type: io.kestra.plugin.scripts.shell.Commands
+    containerImage: tickermeld-dbt:dev
+    timeout: PT1H
+    taskRunner:
+      type: io.kestra.plugin.scripts.runner.docker.Docker
+      pullPolicy: NEVER
+      user: root
+      volumes:
+        - "{{ envs.gcp_adc_host_path }}:/run/secrets/gcp.json:ro"
+    env:
+      GCP_PROJECT_ID: "{{ envs.gcp_project_id }}"
+      GCP_LOCATION: "{{ envs.gcp_location }}"
+      GOOGLE_APPLICATION_CREDENTIALS: /run/secrets/gcp.json
+    commands:
+      - dbt build --project-dir /app/dbt --profiles-dir /app/dbt
