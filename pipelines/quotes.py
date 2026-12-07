@@ -2,8 +2,9 @@
 
 import argparse
 import os
-from datetime import UTC, datetime
+from datetime import date, datetime
 
+from dlt.destinations.adapters import bigquery_adapter
 from dlt.sources.rest_api import rest_api_source
 from dotenv import load_dotenv
 
@@ -19,7 +20,11 @@ def flatten_quotes(response: dict):
     currency = response.get("currency")
     for symbol, quotes in response["quotes"].items():
         for quote in quotes:
-            row = {"symbol": symbol, **quote}
+            row = {
+                "symbol": symbol,
+                **quote,
+                "event_date": date.fromisoformat(quote["t"][:10]),
+            }
             if currency is not None:
                 row["currency"] = currency
             yield row
@@ -27,7 +32,6 @@ def flatten_quotes(response: dict):
 
 def quotes_source(start_at: datetime, end_at: datetime, base_url: str):
     start, end = format_alpaca_interval(start_at, end_at)
-    ingestion_date = datetime.now(UTC).date()
 
     source = rest_api_source(
         {
@@ -48,7 +52,7 @@ def quotes_source(start_at: datetime, end_at: datetime, base_url: str):
                     "name": "quotes",
                     "write_disposition": "append",
                     "columns": {
-                        "ingestion_date": {
+                        "event_date": {
                             "data_type": "date",
                             "nullable": False,
                             "partition": True,
@@ -61,7 +65,7 @@ def quotes_source(start_at: datetime, end_at: datetime, base_url: str):
                         {"yield_map": flatten_quotes},
                         {
                             "map": lambda quote: add_partition_date(
-                                quote, "ingestion_date", ingestion_date
+                                quote, "event_date", quote["event_date"]
                             )
                         },
                     ],
@@ -82,7 +86,8 @@ def quotes_source(start_at: datetime, end_at: datetime, base_url: str):
         },
         name="alpaca_quotes",
     )
-    return partition_source(source, "ingestion_date")
+    bigquery_adapter(source.resources["quotes"], cluster="symbol")
+    return partition_source(source, "event_date")
 
 
 def main() -> None:

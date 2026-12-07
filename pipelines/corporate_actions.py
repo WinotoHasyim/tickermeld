@@ -2,8 +2,9 @@
 
 import argparse
 import os
-from datetime import UTC, date, datetime, timedelta
+from datetime import date, timedelta
 
+from dlt.destinations.adapters import bigquery_adapter
 from dlt.sources.rest_api import rest_api_source
 from dotenv import load_dotenv
 
@@ -77,7 +78,6 @@ def corporate_actions_source(start_date: date, end_date: date, base_url: str):
 
     start = start_date.isoformat()
     end = (end_date - timedelta(days=1)).isoformat()
-    ingestion_date = datetime.now(UTC).date()
 
     source = rest_api_source(
         {
@@ -99,7 +99,7 @@ def corporate_actions_source(start_date: date, end_date: date, base_url: str):
                     "table_name": corporate_action_table,
                     "write_disposition": "append",
                     "columns": {
-                        "ingestion_date": {
+                        "process_date": {
                             "data_type": "date",
                             "nullable": False,
                             "partition": True,
@@ -109,7 +109,9 @@ def corporate_actions_source(start_date: date, end_date: date, base_url: str):
                         {"yield_map": flatten_corporate_actions},
                         {
                             "map": lambda action: add_partition_date(
-                                action, "ingestion_date", ingestion_date
+                                action,
+                                "process_date",
+                                date.fromisoformat(action["process_date"]),
                             )
                         },
                     ],
@@ -131,7 +133,8 @@ def corporate_actions_source(start_date: date, end_date: date, base_url: str):
         },
         name="alpaca_corporate_actions",
     )
-    return partition_source(source, "ingestion_date")
+    bigquery_adapter(source.resources["corporate_actions"], cluster="id")
+    return partition_source(source, "process_date")
 
 
 def main() -> None:

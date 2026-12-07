@@ -2,8 +2,9 @@
 
 import argparse
 import os
-from datetime import UTC, datetime
+from datetime import date, datetime
 
+from dlt.destinations.adapters import bigquery_adapter
 from dlt.sources.rest_api import rest_api_source
 from dotenv import load_dotenv
 
@@ -17,7 +18,6 @@ ALPACA_DATA_URL = "https://data.alpaca.markets/v1beta1/"
 
 def news_source(start_at: datetime, end_at: datetime, base_url: str):
     start, end = format_alpaca_interval(start_at, end_at)
-    ingestion_date = datetime.now(UTC).date()
 
     source = rest_api_source(
         {
@@ -38,7 +38,7 @@ def news_source(start_at: datetime, end_at: datetime, base_url: str):
                     "name": "news",
                     "write_disposition": "append",
                     "columns": {
-                        "ingestion_date": {
+                        "created_date": {
                             "data_type": "date",
                             "nullable": False,
                             "partition": True,
@@ -49,7 +49,9 @@ def news_source(start_at: datetime, end_at: datetime, base_url: str):
                     "processing_steps": [
                         {
                             "map": lambda article: add_partition_date(
-                                article, "ingestion_date", ingestion_date
+                                article,
+                                "created_date",
+                                date.fromisoformat(article["created_at"][:10]),
                             )
                         }
                     ],
@@ -71,7 +73,8 @@ def news_source(start_at: datetime, end_at: datetime, base_url: str):
         },
         name="alpaca_news",
     )
-    return partition_source(source, "ingestion_date")
+    bigquery_adapter(source.resources["news"], cluster="id")
+    return partition_source(source, "created_date")
 
 
 def main() -> None:

@@ -1,9 +1,10 @@
 """Load SEC Company Facts observations for the fixed equity universe."""
 
 import argparse
-from datetime import UTC, date, datetime
+from datetime import date
 
 import dlt
+from dlt.destinations.adapters import bigquery_adapter
 from dotenv import load_dotenv
 
 from pipelines.helpers.dlt_pipeline import raw_pipeline
@@ -15,7 +16,6 @@ def company_fact_rows(
     payload: dict,
     start_date: date,
     end_date: date,
-    ingestion_date: date,
 ):
     for taxonomy, concepts in payload["facts"].items():
         for concept, definition in concepts.items():
@@ -31,7 +31,7 @@ def company_fact_rows(
                             "concept": concept,
                             **concept_fields,
                             "unit": unit,
-                            "ingestion_date": ingestion_date,
+                            "filed_date": filed_date,
                             **observation,
                         }
 
@@ -43,7 +43,7 @@ def company_fact_rows(
         "cik": {"data_type": "text", "nullable": False},
         "val": {"data_type": "text", "nullable": False},
         "filed": {"data_type": "text", "nullable": False},
-        "ingestion_date": {
+        "filed_date": {
             "data_type": "date",
             "nullable": False,
             "partition": True,
@@ -56,12 +56,11 @@ def sec_company_facts_resource(
     company: dict,
     start_date: date,
     end_date: date,
-    ingestion_date: date,
     data_url: str = SEC_DATA_URL,
 ):
     requested_cik = str(company["cik"]).zfill(10)
     payload = get_sec_json(f"{data_url.rstrip('/')}/api/xbrl/companyfacts/CIK{requested_cik}.json")
-    yield from company_fact_rows(payload, start_date, end_date, ingestion_date)
+    yield from company_fact_rows(payload, start_date, end_date)
 
 
 @dlt.source(name="sec_company_facts")
@@ -78,7 +77,6 @@ def _sec_company_facts_source(
     return companies | sec_company_facts_resource(
         start_date,
         end_date,
-        datetime.now(UTC).date(),
         data_url,
     )
 
@@ -90,7 +88,11 @@ def sec_company_facts_source(
     files_url: str = SEC_FILES_URL,
 ):
     source = _sec_company_facts_source(start_date, end_date, data_url, files_url)
-    return partition_source(source, "ingestion_date")
+    bigquery_adapter(
+        source.resources["sec_company_facts"],
+        cluster=["cik", "taxonomy", "concept"],
+    )
+    return partition_source(source, "filed_date")
 
 
 def main() -> None:

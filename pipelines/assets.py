@@ -5,6 +5,7 @@ import os
 from datetime import UTC, datetime
 
 import dlt
+from dlt.destinations.adapters import bigquery_adapter
 from dlt.sources.rest_api import rest_api_source
 from dotenv import load_dotenv
 
@@ -60,6 +61,7 @@ def assets_source(base_url: str):
         },
         name="alpaca_assets",
     )
+    bigquery_adapter(source.resources["assets"], cluster="symbol")
     return partition_source(source, "ingestion_date")
 
 

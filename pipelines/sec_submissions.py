@@ -5,6 +5,7 @@ from datetime import UTC, date, datetime
 from typing import Literal
 
 import dlt
+from dlt.destinations.adapters import bigquery_adapter
 from dotenv import load_dotenv
 
 from pipelines.helpers.dlt_pipeline import raw_pipeline
@@ -20,14 +21,13 @@ from pipelines.helpers.time import parse_timestamp
 SUBMISSION_HINTS = dlt.mark.make_hints(
     table_name="sec_submissions",
     columns={
-        "filingDate": {"data_type": "text"},
-        "reportDate": {"data_type": "text"},
-        "acceptanceDateTime": {"data_type": "text"},
-        "ingestion_date": {
+        "filingDate": {
             "data_type": "date",
             "nullable": False,
             "partition": True,
         },
+        "reportDate": {"data_type": "text"},
+        "acceptanceDateTime": {"data_type": "text"},
     },
 )
 ENTITY_HINTS = dlt.mark.make_hints(
@@ -70,21 +70,20 @@ def filing_rows(
     columns: dict[str, list],
     cik: str,
     source_file: str,
-    ingestion_date: date,
 ):
     fields = list(columns)
     for values in zip(*(columns[field] for field in fields), strict=True):
         filing = {
             "cik": cik,
             "_source_file": source_file,
-            "ingestion_date": ingestion_date,
             **dict(zip(fields, values, strict=True)),
         }
+        filing["filingDate"] = date.fromisoformat(filing["filingDate"])
         yield filing
 
 
 def filing_in_range(filing: dict, start_date: date, end_date: date) -> bool:
-    filing_date = date.fromisoformat(filing["filingDate"])
+    filing_date = filing["filingDate"]
     return start_date <= filing_date < end_date
 
 
@@ -121,7 +120,7 @@ def sec_submissions_resource(
 
     seen_accessions = set()
 
-    for filing in filing_rows(payload["filings"]["recent"], cik, source_file, ingestion_date):
+    for filing in filing_rows(payload["filings"]["recent"], cik, source_file):
         accession_number = filing["accessionNumber"]
         seen_accessions.add(accession_number)
 
@@ -141,7 +140,7 @@ def sec_submissions_resource(
             continue
         name = historical_file["name"]
         payload = get_sec_json(f"{data_url.rstrip('/')}/submissions/{name}")
-        for filing in filing_rows(payload, cik, name, ingestion_date):
+        for filing in filing_rows(payload, cik, name):
             accession_number = filing["accessionNumber"]
             if accession_number in seen_accessions or not filing_in_range(filing, start, end):
                 continue
@@ -182,7 +181,8 @@ def sec_submissions_source(
     files_url: str = SEC_FILES_URL,
 ):
     source = _sec_submissions_source(mode, start, end, data_url, files_url)
-    return partition_source(source, "ingestion_date")
+    bigquery_adapter(source.resources["sec_submissions"], cluster="cik")
+    return partition_source(source, "filing_date", "ingestion_date")
 
 
 def main() -> None:

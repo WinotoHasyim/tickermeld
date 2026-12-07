@@ -2,8 +2,9 @@
 
 import argparse
 import os
-from datetime import UTC, datetime
+from datetime import date, datetime
 
+from dlt.destinations.adapters import bigquery_adapter
 from dlt.sources.rest_api import rest_api_source
 from dotenv import load_dotenv
 
@@ -19,7 +20,11 @@ def flatten_trades(response: dict):
     currency = response.get("currency")
     for symbol, trades in response["trades"].items():
         for trade in trades:
-            row = {"symbol": symbol, **trade}
+            row = {
+                "symbol": symbol,
+                **trade,
+                "event_date": date.fromisoformat(trade["t"][:10]),
+            }
             if currency is not None:
                 row["currency"] = currency
             yield row
@@ -27,7 +32,6 @@ def flatten_trades(response: dict):
 
 def trades_source(start_at: datetime, end_at: datetime, base_url: str):
     start, end = format_alpaca_interval(start_at, end_at)
-    ingestion_date = datetime.now(UTC).date()
 
     source = rest_api_source(
         {
@@ -48,7 +52,7 @@ def trades_source(start_at: datetime, end_at: datetime, base_url: str):
                     "name": "trades",
                     "write_disposition": "append",
                     "columns": {
-                        "ingestion_date": {
+                        "event_date": {
                             "data_type": "date",
                             "nullable": False,
                             "partition": True,
@@ -60,7 +64,7 @@ def trades_source(start_at: datetime, end_at: datetime, base_url: str):
                         {"yield_map": flatten_trades},
                         {
                             "map": lambda trade: add_partition_date(
-                                trade, "ingestion_date", ingestion_date
+                                trade, "event_date", trade["event_date"]
                             )
                         },
                     ],
@@ -81,7 +85,8 @@ def trades_source(start_at: datetime, end_at: datetime, base_url: str):
         },
         name="alpaca_trades",
     )
-    return partition_source(source, "ingestion_date")
+    bigquery_adapter(source.resources["trades"], cluster="symbol")
+    return partition_source(source, "event_date")
 
 
 def main() -> None:

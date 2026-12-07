@@ -1,12 +1,13 @@
 """Shared Alpaca historical-bars source."""
 
 import os
-from datetime import UTC, datetime
+from datetime import date, datetime
 
+from dlt.destinations.adapters import bigquery_adapter
 from dlt.sources.rest_api import rest_api_source
 
-from pipelines.helpers.time import format_alpaca_interval
 from pipelines.helpers.partition import add_partition_date, partition_source
+from pipelines.helpers.time import format_alpaca_interval
 from pipelines.settings import SYMBOLS
 
 ALPACA_DATA_URL = "https://data.alpaca.markets/"
@@ -16,7 +17,11 @@ def flatten_bars(response: dict):
     currency = response.get("currency")
     for symbol, bars in response["bars"].items():
         for bar in bars:
-            row = {"symbol": symbol, **bar}
+            row = {
+                "symbol": symbol,
+                **bar,
+                "event_date": date.fromisoformat(bar["t"][:10]),
+            }
             if currency is not None:
                 row["currency"] = currency
             yield row
@@ -31,7 +36,6 @@ def bars_source(
     base_url: str = ALPACA_DATA_URL,
 ):
     start, end = format_alpaca_interval(start_at, end_at)
-    ingestion_date = datetime.now(UTC).date()
 
     source = rest_api_source(
         {
@@ -52,7 +56,7 @@ def bars_source(
                     "name": resource_name,
                     "write_disposition": "append",
                     "columns": {
-                        "ingestion_date": {
+                        "event_date": {
                             "data_type": "date",
                             "nullable": False,
                             "partition": True,
@@ -68,7 +72,7 @@ def bars_source(
                         {"yield_map": flatten_bars},
                         {
                             "map": lambda bar: add_partition_date(
-                                bar, "ingestion_date", ingestion_date
+                                bar, "event_date", bar["event_date"]
                             )
                         },
                     ],
@@ -91,4 +95,5 @@ def bars_source(
         },
         name=f"alpaca_{resource_name}",
     )
-    return partition_source(source, "ingestion_date")
+    bigquery_adapter(source.resources[resource_name], cluster="symbol")
+    return partition_source(source, "event_date")
